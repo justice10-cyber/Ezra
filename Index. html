@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mobile Car Racer</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #333; font-family: sans-serif; }
+        canvas { display: block; background: #555; margin: 0 auto; }
+        
+        /* Mobile Control Overlay */
+        #controls {
+            position: fixed;
+            bottom: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            pointer-events: none;
+        }
+        .btn {
+            width: 70px;
+            height: 70px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="controls">
+    <div class="btn" id="leftBtn">L</div>
+    <div class="btn" id="upBtn">GAS</div>
+    <div class="btn" id="rightBtn">R</div>
+</div>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Set canvas to full screen
+    canvas.width = window.innerWidth > 500 ? 400 : window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let car = {
+        x: canvas.width / 2 - 20,
+        y: canvas.height - 100,
+        w: 40,
+        h: 70,
+        speed: 0,
+        accel: 0.2,
+        friction: 0.05,
+        maxSpeed: 7
+    };
+
+    let keys = {};
+    let touch = { left: false, right: false, up: false };
+
+    // --- Input Handling ---
+
+    // Desktop Keys
+    window.addEventListener("keydown", e => keys[e.code] = true);
+    window.addEventListener("keyup", e => keys[e.code] = false);
+
+    // Mobile Touch
+    const setupTouch = (id, key) => {
+        const el = document.getElementById(id);
+        el.addEventListener("touchstart", (e) => { e.preventDefault(); touch[key] = true; });
+        el.addEventListener("touchend", (e) => { e.preventDefault(); touch[key] = false; });
+    };
+
+    setupTouch("leftBtn", "left");
+    setupTouch("rightBtn", "right");
+    setupTouch("upBtn", "up");
+
+    // --- Game Logic ---
+
+    function update() {
+        // Acceleration
+        if (keys["ArrowUp"] || touch.up) {
+            car.speed += car.accel;
+        } else {
+            car.speed -= car.friction;
+        }
+
+        // Constraints
+        car.speed = Math.max(0, Math.min(car.speed, car.maxSpeed));
+
+        // Movement
+        if (keys["ArrowLeft"] || touch.left) car.x -= car.speed * 0.5;
+        if (keys["ArrowRight"] || touch.right) car.x += car.speed * 0.5;
+
+        // Boundaries
+        if (car.x < 0) car.x = 0;
+        if (car.x > canvas.width - car.w) car.x = canvas.width - car.w;
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Draw Road Lines (simple animation)
+        ctx.strokeStyle = "white";
+        ctx.setLineDash([20, 20]);
+        ctx.beginPath();
+        ctx.moveTo(canvas.width / 2, 0);
+        ctx.lineTo(canvas.width / 2, canvas.height);
+        ctx.stroke();
+
+        // Draw Car
+        ctx.fillStyle = "red";
+        ctx.fillRect(car.x, car.y, car.w, car.h);
+        
+        // Add wheels
+        ctx.fillStyle = "black";
+        ctx.fillRect(car.x - 5, car.y + 10, 5, 15); // TL
+        ctx.fillRect(car.x + car.w, car.y + 10, 5, 15); // TR
+    }
+
+    function loop() {
+        update();
+        draw();
+        requestAnimationFrame(loop);
+    }
+
+    loop();
+</script>
+</body>
+</html>
